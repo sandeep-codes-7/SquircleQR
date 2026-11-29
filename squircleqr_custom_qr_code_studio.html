@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquircleQR — Custom QR Code Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    input[type="range"] {
+      accent-color: #0f172a;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-slate-900 selection:text-white">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+          <i data-lucide="qr-code" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">SquircleQR</h1>
+          <p class="hidden text-xs text-slate-500 sm:block">Custom QR Code Studio with Reference Squircle Style</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnResetRef" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98]">
+          <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+          <span>Reference Style</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      <!-- Left Column: Controls -->
+      <div class="space-y-5 lg:col-span-7">
+        <!-- Content Card -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-slate-900">1. Content</h2>
+            <div class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="QR Content Type">
+              <button type="button" data-mode="url" class="mode-tab rounded-lg px-3 py-1.5 text-xs font-medium transition">URL / Text</button>
+              <button type="button" data-mode="wifi" class="mode-tab rounded-lg px-3 py-1.5 text-xs font-medium transition">Wi-Fi</button>
+              <button type="button" data-mode="vcard" class="mode-tab rounded-lg px-3 py-1.5 text-xs font-medium transition">Contact</button>
+              <button type="button" data-mode="email" class="mode-tab rounded-lg px-3 py-1.5 text-xs font-medium transition">Email</button>
+            </div>
+          </div>
+
+          <!-- URL / Text Panel -->
+          <div id="panel-url" class="mode-panel space-y-3">
+            <div>
+              <label for="inputUrl" class="mb-1.5 block text-xs font-medium text-slate-600">Website URL or plain text</label>
+              <textarea id="inputUrl" rows="3" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">https://example.com</textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span id="charCount">19 characters</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-sample="https://github.com" class="sample-btn rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50">GitHub</button>
+                <button type="button" data-sample="https://linkedin.com/in/" class="sample-btn rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50">LinkedIn</button>
+                <button type="button" data-sample="Hello! Scan this QR code." class="sample-btn rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50">Plain Text</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wi-Fi Panel -->
+          <div id="panel-wifi" class="mode-panel hidden space-y-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="wifiSsid" class="mb-1 block text-xs font-medium text-slate-600">Network Name (SSID)</label>
+                <input id="wifiSsid" type="text" placeholder="MyHomeWiFi" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="wifiPass" class="mb-1 block text-xs font-medium text-slate-600">Password</label>
+                <input id="wifiPass" type="text" placeholder="••••••••" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="flex-1 min-w-[140px]">
+                <label for="wifiEnc" class="mb-1 block text-xs font-medium text-slate-600">Security</label>
+                <select id="wifiEnc" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none">
+                  <option value="WPA">WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">None (Open)</option>
+                </select>
+              </div>
+              <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                <input id="wifiHidden" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+                Hidden network
+              </label>
+            </div>
+          </div>
+
+          <!-- vCard Panel -->
+          <div id="panel-vcard" class="mode-panel hidden space-y-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="vcardName" class="mb-1 block text-xs font-medium text-slate-600">Full Name</label>
+                <input id="vcardName" type="text" placeholder="Alex Rivera" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="vcardPhone" class="mb-1 block text-xs font-medium text-slate-600">Phone</label>
+                <input id="vcardPhone" type="tel" placeholder="+1 555 0199" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="vcardEmail" class="mb-1 block text-xs font-medium text-slate-600">Email</label>
+                <input id="vcardEmail" type="email" placeholder="alex@example.com" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="vcardOrg" class="mb-1 block text-xs font-medium text-slate-600">Organization / Title</label>
+                <input id="vcardOrg" type="text" placeholder="Design Studio" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="vcardUrl" class="mb-1 block text-xs font-medium text-slate-600">Website</label>
+              <input id="vcardUrl" type="url" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Email Panel -->
+          <div id="panel-email" class="mode-panel hidden space-y-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="emailTo" class="mb-1 block text-xs font-medium text-slate-600">To</label>
+                <input id="emailTo" type="email" placeholder="hello@example.com" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="emailSub" class="mb-1 block text-xs font-medium text-slate-600">Subject</label>
+                <input id="emailSub" type="text" placeholder="Quick hello" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="emailBody" class="mb-1 block text-xs font-medium text-slate-600">Message</label>
+              <textarea id="emailBody" rows="2" placeholder="Write your message..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm focus:border-slate-900 focus:bg-white focus:outline-none"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Style Presets & Shapes -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">2. Style &amp; Geometry</h2>
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">Preset: <strong id="activePresetLabel" class="font-semibold text-slate-900">Reference Squircle</strong></span>
+          </div>
+
+          <!-- Presets -->
+          <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <button type="button" data-preset="reference" class="preset-btn flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition">
+              <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none">
+                <rect x="2" y="2" width="10" height="10" rx="3.4" stroke="currentColor" stroke-width="2"/>
+                <rect x="5" y="5" width="4" height="4" rx="1.4" fill="currentColor"/>
+                <rect x="15" y="3" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="21" y="3" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="15" y="9" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="3" y="15" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="9" y="15" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="15" y="15" width="5" height="5" rx="1.5" fill="currentColor"/>
+                <rect x="21" y="21" width="5" height="5" rx="1.5" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-medium">Reference</span>
+            </button>
+            <button type="button" data-preset="classic" class="preset-btn flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition">
+              <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none">
+                <rect x="2" y="2" width="10" height="10" stroke="currentColor" stroke-width="2"/>
+                <rect x="5" y="5" width="4" height="4" fill="currentColor"/>
+                <rect x="15" y="3" width="5" height="5" fill="currentColor"/>
+                <rect x="21" y="9" width="5" height="5" fill="currentColor"/>
+                <rect x="3" y="15" width="5" height="5" fill="currentColor"/>
+                <rect x="15" y="15" width="5" height="5" fill="currentColor"/>
+                <rect x="21" y="21" width="5" height="5" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-medium">Classic</span>
+            </button>
+            <button type="button" data-preset="dots" class="preset-btn flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition">
+              <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none">
+                <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="2"/>
+                <circle cx="7" cy="7" r="2" fill="currentColor"/>
+                <circle cx="17.5" cy="5.5" r="2.3" fill="currentColor"/>
+                <circle cx="23.5" cy="5.5" r="2.3" fill="currentColor"/>
+                <circle cx="17.5" cy="11.5" r="2.3" fill="currentColor"/>
+                <circle cx="5.5" cy="17.5" r="2.3" fill="currentColor"/>
+                <circle cx="11.5" cy="17.5" r="2.3" fill="currentColor"/>
+                <circle cx="17.5" cy="17.5" r="2.3" fill="currentColor"/>
+                <circle cx="23.5" cy="23.5" r="2.3" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-medium">Dots</span>
+            </button>
+            <button type="button" data-preset="fluid" class="preset-btn flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition">
+              <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none">
+                <rect x="2" y="2" width="10" height="10" rx="3.4" stroke="currentColor" stroke-width="2"/>
+                <rect x="5" y="5" width="4" height="4" rx="1.4" fill="currentColor"/>
+                <path d="M15 5.5A2.5 2.5 0 0 1 17.5 3H23.5A2.5 2.5 0 0 1 26 5.5V5.5A2.5 2.5 0 0 1 23.5 8H20V11.5A2.5 2.5 0 0 1 17.5 14H17.5A2.5 2.5 0 0 1 15 11.5Z" fill="currentColor"/>
+                <rect x="3" y="15" width="11" height="5" rx="2.5" fill="currentColor"/>
+                <circle cx="23.5" cy="23.5" r="2.5" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-medium">Fluid</span>
+            </button>
+            <button type="button" data-preset="diamond" class="preset-btn flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition">
+              <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none">
+                <rect x="2" y="2" width="10" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+                <rect x="5" y="5" width="4" height="4" rx="0.8" fill="currentColor"/>
+                <polygon points="17.5,2.5 20.5,5.5 17.5,8.5 14.5,5.5" fill="currentColor"/>
+                <polygon points="23.5,8.5 26.5,11.5 23.5,14.5 20.5,11.5" fill="currentColor"/>
+                <polygon points="5.5,14.5 8.5,17.5 5.5,20.5 2.5,17.5" fill="currentColor"/>
+                <polygon points="17.5,14.5 20.5,17.5 17.5,20.5 14.5,17.5" fill="currentColor"/>
+                <polygon points="23.5,20.5 26.5,23.5 23.5,26.5 20.5,23.5" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-medium">Diamond</span>
+            </button>
+          </div>
+
+          <!-- Fine-tune Geometry -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label for="moduleShape" class="mb-1.5 block text-xs font-medium text-slate-600">Module Shape</label>
+              <select id="moduleShape" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none">
+                <option value="squircle">Squircle (Reference)</option>
+                <option value="square">Sharp Square</option>
+                <option value="dots">Circular Dots</option>
+                <option value="fluid">Fluid Connected</option>
+                <option value="diamond">Diamond</option>
+              </select>
+            </div>
+            <div>
+              <label for="eyeFrameShape" class="mb-1.5 block text-xs font-medium text-slate-600">Corner Frame</label>
+              <select id="eyeFrameShape" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none">
+                <option value="squircle">Squircle Ring (Reference)</option>
+                <option value="square">Sharp Square</option>
+                <option value="circle">Circle Ring</option>
+                <option value="leaf">Leaf</option>
+              </select>
+            </div>
+            <div>
+              <label for="eyeCenterShape" class="mb-1.5 block text-xs font-medium text-slate-600">Corner Eye</label>
+              <select id="eyeCenterShape" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none">
+                <option value="squircle">Squircle (Reference)</option>
+                <option value="square">Sharp Square</option>
+                <option value="circle">Circle</option>
+                <option value="diamond">Diamond</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <label for="moduleRadius" class="font-medium text-slate-600">Module Roundness</label>
+                <span id="moduleRadiusVal" class="font-semibold text-slate-900">30%</span>
+              </div>
+              <input id="moduleRadius" type="range" min="0" max="50" value="30" class="w-full cursor-pointer" />
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <label for="moduleGap" class="font-medium text-slate-600">Module Spacing</label>
+                <span id="moduleGapVal" class="font-semibold text-slate-900">0%</span>
+              </div>
+              <input id="moduleGap" type="range" min="0" max="24" value="0" class="w-full cursor-pointer" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Colors & Gradient -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">3. Colors &amp; Gradient</h2>
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+              <input id="useGradient" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+              Enable Gradient
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="fgColor" class="mb-1.5 block text-xs font-medium text-slate-600">Foreground Color</label>
+              <div class="flex items-center gap-2">
+                <input id="fgColor" type="color" value="#000000" class="h-9 w-11 cursor-pointer" />
+                <input id="fgHex" type="text" value="#000000" maxlength="7" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 font-mono text-xs uppercase text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="bgColor" class="text-xs font-medium text-slate-600">Background Color</label>
+                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                  <input id="bgTransparent" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-slate-900" />
+                  Transparent
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="bgColor" type="color" value="#ffffff" class="h-9 w-11 cursor-pointer" />
+                <input id="bgHex" type="text" value="#FFFFFF" maxlength="7" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 font-mono text-xs uppercase text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Gradient Options -->
+          <div id="gradientControls" class="mt-4 hidden grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+            <div>
+              <label for="fgColor2" class="mb-1.5 block text-xs font-medium text-slate-600">Gradient End Color</label>
+              <div class="flex items-center gap-2">
+                <input id="fgColor2" type="color" value="#4f46e5" class="h-9 w-11 cursor-pointer" />
+                <input id="fgHex2" type="text" value="#4F46E5" maxlength="7" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 font-mono text-xs uppercase text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-xs">
+                <label for="gradAngle" class="font-medium text-slate-600">Gradient Angle</label>
+                <span id="gradAngleVal" class="font-semibold text-slate-900">135°</span>
+              </div>
+              <input id="gradAngle" type="range" min="0" max="360" value="135" class="w-full cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Quick Color Swatches -->
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-medium text-slate-500">Quick palettes:</span>
+            <button type="button" data-fg="#000000" data-bg="#FFFFFF" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-black transition hover:scale-110" title="Pure Black / White"></button>
+            <button type="button" data-fg="#0F172A" data-bg="#F8FAFC" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-slate-900 transition hover:scale-110" title="Slate"></button>
+            <button type="button" data-fg="#1D4ED8" data-bg="#FFFFFF" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-blue-700 transition hover:scale-110" title="Royal Blue"></button>
+            <button type="button" data-fg="#047857" data-bg="#ECFDF5" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-emerald-700 transition hover:scale-110" title="Emerald"></button>
+            <button type="button" data-fg="#7C3AED" data-bg="#FFFFFF" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-violet-600 transition hover:scale-110" title="Violet"></button>
+            <button type="button" data-fg="#BE123C" data-bg="#FFF1F2" class="swatch-btn h-6 w-6 rounded-full border border-slate-300 bg-rose-700 transition hover:scale-110" title="Rose"></button>
+          </div>
+        </section>
+
+        <!-- Center Logo & Technical -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 class="mb-4 text-sm font-semibold text-slate-900">4. Logo &amp; Technical Options</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-slate-600">Center Logo (Optional)</label>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100">
+                  <i data-lucide="image-plus" class="h-4 w-4"></i>
+                  <span id="logoFileName">Upload Logo</span>
+                  <input id="logoUpload" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btnClearLogo" type="button" class="hidden rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50" title="Remove logo">
+                  <i data-lucide="trash-2" class="h-4 w-4"></i>
+                </button>
+              </div>
+              <div id="logoSizeWrap" class="mt-2.5 hidden">
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <label for="logoSize" class="font-medium text-slate-600">Logo Size</label>
+                  <span id="logoSizeVal" class="font-semibold text-slate-900">20%</span>
+                </div>
+                <input id="logoSize" type="range" min="12" max="28" value="20" class="w-full cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="ecLevel" class="mb-1.5 block text-xs font-medium text-slate-600">Error Correction</label>
+                <select id="ecLevel" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none">
+                  <option value="L">L — Low (~7% recovery)</option>
+                  <option value="M" selected>M — Medium (~15% recovery)</option>
+                  <option value="Q">Q — Quartile (~25% recovery)</option>
+                  <option value="H">H — High (~30% recovery, best for logos)</option>
+                </select>
+              </div>
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <label for="quietZone" class="font-medium text-slate-600">Quiet Zone Margin</label>
+                  <span id="quietZoneVal" class="font-semibold text-slate-900">3 modules</span>
+                </div>
+                <input id="quietZone" type="range" min="0" max="6" value="3" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Sticky Live Preview & Export -->
+      <div class="lg:col-span-5 lg:sticky lg:top-20">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Live Preview</span>
+            <span id="matrixBadge" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600">25 × 25</span>
+          </div>
+
+          <!-- QR Preview Container -->
+          <div id="previewStage" class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-4">
+            <div id="qrMount" class="flex h-full w-full items-center justify-center"></div>
+          </div>
+
+          <!-- Export Size -->
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <label for="exportSize" class="text-xs font-medium text-slate-600">PNG Resolution</label>
+            <select id="exportSize" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-slate-900 focus:outline-none">
+              <option value="512">512 × 512 px</option>
+              <option value="1024" selected>1024 × 1024 px</option>
+              <option value="2048">2048 × 2048 px</option>
+              <option value="4096">4096 × 4096 px</option>
+            </select>
+          </div>
+
+          <!-- Export Actions -->
+          <div class="mt-4 grid grid-cols-2 gap-2.5">
+            <button id="btnDownloadPng" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]">
+              <i data-lucide="download" class="h-4 w-4"></i>
+              <span>Download PNG</span>
+            </button>
+            <button id="btnDownloadSvg" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-900 shadow-sm transition hover:bg-slate-50 active:scale-[0.98]">
+              <i data-lucide="file-code-2" class="h-4 w-4"></i>
+              <span>Download SVG</span>
+            </button>
+          </div>
+
+          <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+            <button id="btnCopyPng" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
+              <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+              <span>Copy Image</span>
+            </button>
+            <button id="btnCopySvg" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
+              <i data-lucide="code" class="h-3.5 w-3.5"></i>
+              <span>Copy SVG</span>
+            </button>
+          </div>
+
+          <!-- Payload Preview -->
+          <div class="mt-4 rounded-xl bg-slate-50 p-3">
+            <div class="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Encoded Payload</span>
+              <span id="ecBadge">EC: M</span>
+            </div>
+            <p id="payloadPreview" class="truncate font-mono text-xs text-slate-700">https://example.com</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-200"></div>
+
+  <script>
+    // Self-contained ISO/IEC 18004 QR Code Matrix Generator (Versions 1-10, Byte Mode, EC L/M/Q/H)
+    window.createQRMatrix = (function () {
+      const EXP = new Uint8Array(512);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 256) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gfMul(a, b) {
+        return a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsGenPoly(deg) {
+        let poly = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const res = new Uint8Array(data.length + ecLen);
+        res.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      // [totalCodewords, ecPerBlock, numBlocksGroup1, dataPerBlockG1, numBlocksGroup2, dataPerBlockG2]
+      const EC_TABLE = {
+        L: [
+          null,
+          [26, 7, 1, 19, 0, 0],
+          [44, 10, 1, 34, 0, 0],
+          [70, 15, 1, 55, 0, 0],
+          [100, 20, 1, 80, 0, 0],
+          [134, 26, 1, 108, 0, 0],
+          [172, 18, 2, 68, 0, 0],
+          [196, 20, 2, 78, 0, 0],
+          [242, 24, 2, 97, 0, 0],
+          [292, 30, 2, 116, 0, 0],
+          [346, 18, 2, 68, 2, 69],
+        ],
+        M: [
+          null,
+          [26, 10, 1, 16, 0, 0],
+          [44, 16, 1, 28, 0, 0],
+          [70, 26, 1, 44, 0, 0],
+          [100, 18, 2, 32, 0, 0],
+          [134, 24, 2, 43, 0, 0],
+          [172, 16, 4, 27, 0, 0],
+          [196, 18, 4, 31, 0, 0],
+          [242, 22, 2, 38, 2, 39],
+          [292, 22, 3, 36, 2, 37],
+          [346, 26, 4, 43, 1, 44],
+        ],
+        Q: [
+          null,
+          [26, 13, 1, 13, 0, 0],
+          [44, 22, 1, 22, 0, 0],
+          [70, 18, 2, 17, 0, 0],
+          [100, 26, 2, 24, 0, 0],
+          [134, 18, 2, 15, 2, 16],
+          [172, 24, 4, 19, 0, 0],
+          [196, 18, 2, 14, 4, 15],
+          [242, 22, 4, 18, 2, 19],
+          [292, 20, 4, 16, 4, 17],
+          [346, 24, 6, 19, 2, 20],
+        ],
+        H: [
+          null,
+          [26, 17, 1, 9, 0, 0],
+          [44, 28, 1, 16, 0, 0],
+          [70, 22, 2, 13, 0, 0],
+          [100, 16, 4, 9, 0, 0],
+          [134, 22, 2, 11, 2, 12],
+          [172, 28, 4, 15, 0, 0],
+          [196, 26, 4, 13, 1, 14],
+          [242, 26, 4, 14, 2, 15],
+          [292, 24, 4, 12, 4, 13],
+          [346, 28, 6, 15, 2, 16],
+        ],
+      };
+
+      const ALIGN_POS = [
+        null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+        [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+      ];
+
+      const EC_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+
+      function getFormatBits(ecLevel, mask) {
+        const data = (EC_BITS[ecLevel] << 3) | mask;
+        let rem = data << 10;
+        const gen = 0x537;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= gen << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function getVersionBits(ver) {
+        let rem = ver << 12;
+        const gen = 0x1f25;
+        for (let i = 17; i >= 12; i--) {
+          if ((rem >> i) & 1) rem ^= gen << (i - 12);
+        }
+        return (ver << 12) | rem;
+      }
+
+      return function createQRMatrix(text, ecLevel = 'M') {
+        const bytes = new TextEncoder().encode(text);
+        let ver = 1;
+        for (; ver <= 10; ver++) {
+          const info = EC_TABLE[ecLevel][ver];
+          const dataCap = info[2] * info[3] + info[4] * info[5];
+          const headerBits = 4 + (ver <= 9 ? 8 : 16);
+          if (headerBits + bytes.length * 8 <= dataCap * 8) break;
+        }
+        if (ver > 10) throw new Error('Text too long (max ~271 bytes at EC M, ~346 at EC L)');
+
+        const info = EC_TABLE[ecLevel][ver];
+        const dataCap = info[2] * info[3] + info[4] * info[5];
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+
+        // Byte mode (0100)
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        // Terminator
+        const maxBits = dataCap * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < termLen; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+        let padIdx = 0;
+        const pads = [0xec, 0x11];
+        while (bits.length < maxBits) {
+          pushBits(pads[padIdx % 2], 8);
+          padIdx++;
+        }
+
+        const dataBytes = new Uint8Array(dataCap);
+        for (let i = 0; i < dataCap; i++) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+          dataBytes[i] = b;
+        }
+
+        // Split into blocks & compute ECC
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        const addBlocks = (num, len) => {
+          for (let i = 0; i < num; i++) {
+            const blk = dataBytes.slice(offset, offset + len);
+            offset += len;
+            dataBlocks.push(blk);
+            ecBlocks.push(rsEncode(blk, info[1]));
+          }
+        };
+        addBlocks(info[2], info[3]);
+        addBlocks(info[4], info[5]);
+
+        // Interleave
+        const codewords = [];
+        const maxDataLen = Math.max(info[3], info[5]);
+        for (let i = 0; i < maxDataLen; i++) {
+          for (const blk of dataBlocks) if (i < blk.length) codewords.push(blk[i]);
+        }
+        for (let i = 0; i < info[1]; i++) {
+          for (const blk of ecBlocks) codewords.push(blk[i]);
+        }
+
+        const size = ver * 4 + 17;
+        const base = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setFunc = (r, c, v) => {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            base[r][c] = v ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        };
+
+        // Finder patterns + separators
+        const drawFinder = (r0, c0) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r, cc = c0 + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setFunc(rr, cc, inOuter && (onBorder || inInner));
+            }
+          }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        // Alignment patterns
+        const ap = ALIGN_POS[ver];
+        for (const r of ap) {
+          for (const c of ap) {
+            if (isFunc[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(r + dr, c + dc, dark);
+              }
+            }
+          }
+        }
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+          if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+        }
+
+        // Dark module
+        setFunc(size - 8, 8, 1);
+
+        // Reserve format & version areas
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) {
+            isFunc[8][i] = 1;
+            isFunc[i][8] = 1;
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          isFunc[8][size - 1 - i] = 1;
+          isFunc[size - 1 - i][8] = 1;
+        }
+        if (ver >= 7) {
+          const vbits = getVersionBits(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vbits >> i) & 1;
+            const r = Math.floor(i / 3), c = size - 11 + (i % 3);
+            setFunc(r, c, bit);
+            setFunc(c, r, bit);
+          }
+        }
+
+        // Place data bits
+        const allBits = [];
+        for (const cw of codewords) {
+          for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
+        }
+        let bitIdx = 0;
+        let up = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < size; i++) {
+            const r = up ? size - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!isFunc[r][c]) {
+                base[r][c] = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        // Evaluate 8 masks
+        const maskFn = [
+          (r, c) => (r + c) % 2 === 0,
+          (r, c) => r % 2 === 0,
+          (r, c) => c % 3 === 0,
+          (r, c) => (r + c) % 3 === 0,
+          (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+          (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+          (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+          (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+        ];
+
+        let bestMask = 0;
+        let bestPenalty = Infinity;
+        let bestGrid = null;
+
+        for (let m = 0; m < 8; m++) {
+          const grid = base.map((row, r) =>
+            row.map((val, c) => (!isFunc[r][c] && maskFn[m](r, c) ? val ^ 1 : val))
+          );
+          const fbits = getFormatBits(ecLevel, m);
+          for (let i = 0; i < 6; i++) {
+            const b = (fbits >> (14 - i)) & 1;
+            grid[8][i] = b;
+            grid[size - 1 - i][8] = b;
+          }
+          grid[8][7] = (fbits >> 8) & 1;
+          grid[size - 7][8] = (fbits >> 8) & 1;
+          grid[8][8] = (fbits >> 7) & 1;
+          grid[8][size - 8] = (fbits >> 7) & 1;
+          grid[7][8] = (fbits >> 6) & 1;
+          grid[8][size - 7] = (fbits >> 6) & 1;
+          for (let i = 9; i < 15; i++) {
+            const b = (fbits >> (14 - i)) & 1;
+            grid[14 - i][8] = b;
+            grid[8][size - 15 + i] = b;
+          }
+
+          // Penalty score
+          let pen = 0;
+          for (let r = 0; r < size; r++) {
+            let run = 1;
+            for (let c = 1; c < size; c++) {
+              if (grid[r][c] === grid[r][c - 1]) {
+                run++;
+                if (run === 5) pen += 3;
+                else if (run > 5) pen += 1;
+              } else run = 1;
+            }
+          }
+          for (let c = 0; c < size; c++) {
+            let run = 1;
+            for (let r = 1; r < size; r++) {
+              if (grid[r][c] === grid[r - 1][c]) {
+                run++;
+                if (run === 5) pen += 3;
+                else if (run > 5) pen += 1;
+              } else run = 1;
+            }
+          }
+          for (let r = 0; r < size - 1; r++) {
+            for (let c = 0; c < size - 1; c++) {
+              const v = grid[r][c];
+              if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) pen += 3;
+            }
+          }
+          let darkCount = 0;
+          for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (grid[r][c]) darkCount++;
+          pen += Math.floor(Math.abs((darkCount * 100) / (size * size) - 50) / 5) * 10;
+
+          if (pen < bestPenalty) {
+            bestPenalty = pen;
+            bestMask = m;
+            bestGrid = grid;
+          }
+        }
+
+        return {
+          getModuleCount: () => size,
+          isDark: (r, c) => bestGrid[r][c] === 1,
+        };
+      };
+    })();
+  </script>
+  <script>
+    (function () {
+      const state = {
+        mode: 'url',
+        preset: 'reference',
+        moduleShape: 'squircle',
+        eyeFrameShape: 'squircle',
+        eyeCenterShape: 'squircle',
+        moduleRadius: 30,
+        moduleGap: 0,
+        fgColor: '#000000',
+        fgColor2: '#4f46e5',
+        useGradient: false,
+        gradAngle: 135,
+        bgColor: '#ffffff',
+        bgTransparent: false,
+        ecLevel: 'M',
+        quietZone: 3,
+        logoDataUrl: null,
+        logoSize: 20,
+        lastSvg: '',
+      };
+
+      const PRESETS = {
+        reference: {
+          label: 'Reference Squircle',
+          moduleShape: 'squircle',
+          eyeFrameShape: 'squircle',
+          eyeCenterShape: 'squircle',
+          moduleRadius: 30,
+          moduleGap: 0,
+          fgColor: '#000000',
+          bgColor: '#ffffff',
+          bgTransparent: false,
+          useGradient: false,
+          quietZone: 3,
+        },
+        classic: {
+          label: 'Classic Sharp',
+          moduleShape: 'square',
+          eyeFrameShape: 'square',
+          eyeCenterShape: 'square',
+          moduleRadius: 0,
+          moduleGap: 0,
+        },
+        dots: {
+          label: 'Circular Dots',
+          moduleShape: 'dots',
+          eyeFrameShape: 'circle',
+          eyeCenterShape: 'circle',
+          moduleRadius: 50,
+          moduleGap: 8,
+        },
+        fluid: {
+          label: 'Connected Fluid',
+          moduleShape: 'fluid',
+          eyeFrameShape: 'squircle',
+          eyeCenterShape: 'squircle',
+          moduleRadius: 42,
+          moduleGap: 0,
+        },
+        diamond: {
+          label: 'Diamond',
+          moduleShape: 'diamond',
+          eyeFrameShape: 'leaf',
+          eyeCenterShape: 'diamond',
+          moduleRadius: 15,
+          moduleGap: 6,
+        },
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = el('toast');
+        t.textContent = msg;
+        t.classList.remove('opacity-0', 'translate-y-4');
+        t.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          t.classList.add('opacity-0', 'translate-y-4');
+          t.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function getPayload() {
+        if (state.mode === 'url') {
+          return el('inputUrl').value.trim() || 'https://example.com';
+        }
+        if (state.mode === 'wifi') {
+          const ssid = el('wifiSsid').value.trim() || 'MyWiFi';
+          const pass = el('wifiPass').value;
+          const enc = el('wifiEnc').value;
+          const hidden = el('wifiHidden').checked ? 'true' : 'false';
+          const esc = (s) => s.replace(/([\\;,:"])/g, '\\$1');
+          return enc === 'nopass'
+            ? `WIFI:T:nopass;S:${esc(ssid)};H:${hidden};;`
+            : `WIFI:T:${enc};S:${esc(ssid)};P:${esc(pass)};H:${hidden};;`;
+        }
+        if (state.mode === 'vcard') {
+          const name = el('vcardName').value.trim() || 'Alex Rivera';
+          const phone = el('vcardPhone').value.trim();
+          const email = el('vcardEmail').value.trim();
+          const org = el('vcardOrg').value.trim();
+          const url = el('vcardUrl').value.trim();
+          const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${name}`];
+          if (org) lines.push(`ORG:${org}`);
+          if (phone) lines.push(`TEL:${phone}`);
+          if (email) lines.push(`EMAIL:${email}`);
+          if (url) lines.push(`URL:${url}`);
+          lines.push('END:VCARD');
+          return lines.join('\n');
+        }
+        if (state.mode === 'email') {
+          const to = el('emailTo').value.trim() || 'hello@example.com';
+          const sub = encodeURIComponent(el('emailSub').value.trim());
+          const body = encodeURIComponent(el('emailBody').value.trim());
+          const params = [];
+          if (sub) params.push(`subject=${sub}`);
+          if (body) params.push(`body=${body}`);
+          return `mailto:${to}${params.length ? '?' + params.join('&') : ''}`;
+        }
+        return 'https://example.com';
+      }
+
+      function isFinderModule(r, c, count) {
+        const inTL = r < 7 && c < 7;
+        const inTR = r < 7 && c >= count - 7;
+        const inBL = r >= count - 7 && c < 7;
+        return inTL || inTR || inBL;
+      }
+
+      function roundedRectPath(x, y, w, h, rTL, rTR, rBR, rBL) {
+        const maxR = Math.min(w, h) / 2;
+        const tl = Math.min(rTL, maxR);
+        const tr = Math.min(rTR, maxR);
+        const br = Math.min(rBR, maxR);
+        const bl = Math.min(rBL, maxR);
+        return [
+          `M${(x + tl).toFixed(3)},${y.toFixed(3)}`,
+          `H${(x + w - tr).toFixed(3)}`,
+          tr ? `A${tr.toFixed(3)},${tr.toFixed(3)} 0 0 1 ${(x + w).toFixed(3)},${(y + tr).toFixed(3)}` : `L${(x + w).toFixed(3)},${y.toFixed(3)}`,
+          `V${(y + h - br).toFixed(3)}`,
+          br ? `A${br.toFixed(3)},${br.toFixed(3)} 0 0 1 ${(x + w - br).toFixed(3)},${(y + h).toFixed(3)}` : `L${(x + w).toFixed(3)},${(y + h).toFixed(3)}`,
+          `H${(x + bl).toFixed(3)}`,
+          bl ? `A${bl.toFixed(3)},${bl.toFixed(3)} 0 0 1 ${x.toFixed(3)},${(y + h - bl).toFixed(3)}` : `L${x.toFixed(3)},${(y + h).toFixed(3)}`,
+          `V${(y + tl).toFixed(3)}`,
+          tl ? `A${tl.toFixed(3)},${tl.toFixed(3)} 0 0 1 ${(x + tl).toFixed(3)},${y.toFixed(3)}` : `L${x.toFixed(3)},${y.toFixed(3)}`,
+          'Z',
+        ].join('');
+      }
+
+      function buildEyeFrameSvg(ox, oy, fillAttr) {
+        const outerSize = 7;
+        const innerSize = 5;
+        const ix = ox + 1;
+        const iy = oy + 1;
+        const shape = state.eyeFrameShape;
+
+        if (shape === 'circle') {
+          const cx = ox + 3.5;
+          const cy = oy + 3.5;
+          return `<path fill="${fillAttr}" fill-rule="evenodd" d="M${cx},${cy - 3.5} A3.5,3.5 0 1 0 ${cx},${cy + 3.5} A3.5,3.5 0 1 0 ${cx},${cy - 3.5} Z M${cx},${cy - 2.5} A2.5,2.5 0 1 1 ${cx},${cy + 2.5} A2.5,2.5 0 1 1 ${cx},${cy - 2.5} Z"/>`;
+        }
+        if (shape === 'square') {
+          return `<path fill="${fillAttr}" fill-rule="evenodd" d="M${ox},${oy} H${ox + 7} V${oy + 7} H${ox} Z M${ix},${iy} H${ix + 5} V${iy + 5} H${ix} Z"/>`;
+        }
+        if (shape === 'leaf') {
+          const outer = roundedRectPath(ox, oy, outerSize, outerSize, 2.5, 0.4, 2.5, 0.4);
+          const inner = roundedRectPath(ix, iy, innerSize, innerSize, 1.7, 0.2, 1.7, 0.2);
+          return `<path fill="${fillAttr}" fill-rule="evenodd" d="${outer} ${inner}"/>`;
+        }
+        // 'squircle' (Reference style: smooth rounded square ring)
+        const rOut = 2.35;
+        const rIn = 1.5;
+        const outer = roundedRectPath(ox, oy, outerSize, outerSize, rOut, rOut, rOut, rOut);
+        const inner = roundedRectPath(ix, iy, innerSize, innerSize, rIn, rIn, rIn, rIn);
+        return `<path fill="${fillAttr}" fill-rule="evenodd" d="${outer} ${inner}"/>`;
+      }
+
+      function buildEyeCenterSvg(ox, oy, fillAttr) {
+        const cx = ox + 2;
+        const cy = oy + 2;
+        const shape = state.eyeCenterShape;
+        if (shape === 'circle') {
+          return `<circle cx="${cx + 1.5}" cy="${cy + 1.5}" r="1.5" fill="${fillAttr}"/>`;
+        }
+        if (shape === 'square') {
+          return `<rect x="${cx}" y="${cy}" width="3" height="3" fill="${fillAttr}"/>`;
+        }
+        if (shape === 'diamond') {
+          const mx = cx + 1.5;
+          const my = cy + 1.5;
+          return `<polygon points="${mx},${cy} ${cx + 3},${my} ${mx},${cy + 3} ${cx},${my}" fill="${fillAttr}"/>`;
+        }
+        // 'squircle' (Reference style)
+        const r = 1.05;
+        return `<path fill="${fillAttr}" d="${roundedRectPath(cx, cy, 3, 3, r, r, r, r)}"/>`;
+      }
+
+      function renderQR() {
+        const payload = getPayload();
+        el('payloadPreview').textContent = payload;
+        el('charCount').textContent = `${payload.length} characters`;
+        el('ecBadge').textContent = `EC: ${state.ecLevel}`;
+
+        let qr;
+        try {
+          qr = window.createQRMatrix(payload, state.ecLevel);
+        } catch (err) {
+          const msg = `Could not encode payload (${err && err.message ? err.message : 'too long for EC level ' + state.ecLevel}).`;
+          el('qrMount').innerHTML = `<div class="p-6 text-center text-xs text-rose-600">${msg}</div>`;
+          return;
+        }
+
+        const count = qr.getModuleCount();
+        el('matrixBadge').textContent = `${count} × ${count}`;
+
+        const margin = state.quietZone;
+        const total = count + margin * 2;
+        const fillAttr = state.useGradient ? 'url(#qrGrad)' : state.fgColor;
+
+        const parts = [];
+        parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="100%" height="100%" shape-rendering="geometricPrecision">`);
+
+        // Gradient definition
+        if (state.useGradient) {
+          const rad = (state.gradAngle * Math.PI) / 180;
+          const x1 = 0.5 - 0.5 * Math.cos(rad);
+          const y1 = 0.5 - 0.5 * Math.sin(rad);
+          const x2 = 0.5 + 0.5 * Math.cos(rad);
+          const y2 = 0.5 + 0.5 * Math.sin(rad);
+          parts.push(`<defs><linearGradient id="qrGrad" x1="${x1.toFixed(3)}" y1="${y1.toFixed(3)}" x2="${x2.toFixed(3)}" y2="${y2.toFixed(3)}"><stop offset="0%" stop-color="${state.fgColor}"/><stop offset="100%" stop-color="${state.fgColor2}"/></linearGradient></defs>`);
+        }
+
+        // Background
+        if (!state.bgTransparent) {
+          parts.push(`<rect x="0" y="0" width="${total}" height="${total}" fill="${state.bgColor}"/>`);
+        }
+
+        // Logo exclusion box in module coordinates
+        let logoBox = null;
+        if (state.logoDataUrl) {
+          const logoModules = (count * state.logoSize) / 100;
+          const half = logoModules / 2 + 0.6;
+          const mid = count / 2;
+          logoBox = { min: mid - half, max: mid + half, size: logoModules };
+        }
+
+        // Finder patterns (Top-Left, Top-Right, Bottom-Left)
+        const finders = [
+          [margin, margin],
+          [margin + count - 7, margin],
+          [margin, margin + count - 7],
+        ];
+        for (const [fx, fy] of finders) {
+          parts.push(buildEyeFrameSvg(fx, fy, fillAttr));
+          parts.push(buildEyeCenterSvg(fx, fy, fillAttr));
+        }
+
+        // Data modules
+        const gap = state.moduleGap / 100;
+        const size = 1 - gap;
+        const offset = gap / 2;
+        const radius = (state.moduleRadius / 100) * size;
+        const pathChunks = [];
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (!qr.isDark(r, c)) continue;
+            if (isFinderModule(r, c, count)) continue;
+
+            if (logoBox) {
+              const cx = c + 0.5;
+              const cy = r + 0.5;
+              if (cx > logoBox.min && cx < logoBox.max && cy > logoBox.min && cy < logoBox.max) {
+                continue;
+              }
+            }
+
+            const x = margin + c + offset;
+            const y = margin + r + offset;
+
+            if (state.moduleShape === 'dots') {
+              const cx = margin + c + 0.5;
+              const cy = margin + r + 0.5;
+              const rad = size / 2;
+              pathChunks.push(`M${cx.toFixed(3)},${(cy - rad).toFixed(3)}A${rad.toFixed(3)},${rad.toFixed(3)} 0 1 0 ${cx.toFixed(3)},${(cy + rad).toFixed(3)}A${rad.toFixed(3)},${rad.toFixed(3)} 0 1 0 ${cx.toFixed(3)},${(cy - rad).toFixed(3)}Z`);
+            } else if (state.moduleShape === 'diamond') {
+              const cx = margin + c + 0.5;
+              const cy = margin + r + 0.5;
+              const half = size / 2;
+              pathChunks.push(`M${cx.toFixed(3)},${(cy - half).toFixed(3)}L${(cx + half).toFixed(3)},${cy.toFixed(3)}L${cx.toFixed(3)},${(cy + half).toFixed(3)}L${(cx - half).toFixed(3)},${cy.toFixed(3)}Z`);
+            } else if (state.moduleShape === 'fluid') {
+              const top = r > 0 && qr.isDark(r - 1, c) && !isFinderModule(r - 1, c, count);
+              const bottom = r < count - 1 && qr.isDark(r + 1, c) && !isFinderModule(r + 1, c, count);
+              const left = c > 0 && qr.isDark(r, c - 1) && !isFinderModule(r, c - 1, count);
+              const right = c < count - 1 && qr.isDark(r, c + 1) && !isFinderModule(r, c + 1, count);
+              const rTL = !top && !left ? radius : 0;
+              const rTR = !top && !right ? radius : 0;
+              const rBR = !bottom && !right ? radius : 0;
+              const rBL = !bottom && !left ? radius : 0;
+              pathChunks.push(roundedRectPath(margin + c, margin + r, 1, 1, rTL, rTR, rBR, rBL));
+            } else if (state.moduleShape === 'square') {
+              pathChunks.push(`M${x.toFixed(3)},${y.toFixed(3)}h${size.toFixed(3)}v${size.toFixed(3)}h-${size.toFixed(3)}Z`);
+            } else {
+              // 'squircle' (Reference style: rounded square modules)
+              pathChunks.push(roundedRectPath(x, y, size, size, radius, radius, radius, radius));
+            }
+          }
+        }
+
+        if (pathChunks.length) {
+          parts.push(`<path fill="${fillAttr}" d="${pathChunks.join('')}"/>`);
+        }
+
+        // Center Logo
+        if (state.logoDataUrl && logoBox) {
+          const lx = margin + count / 2 - logoBox.size / 2;
+          const ly = margin + count / 2 - logoBox.size / 2;
+          const pad = 0.45;
+          const bgFill = state.bgTransparent ? '#ffffff' : state.bgColor;
+          parts.push(`<rect x="${(lx - pad).toFixed(3)}" y="${(ly - pad).toFixed(3)}" width="${(logoBox.size + pad * 2).toFixed(3)}" height="${(logoBox.size + pad * 2).toFixed(3)}" rx="${((logoBox.size + pad * 2) * 0.22).toFixed(3)}" fill="${bgFill}"/>`);
+          parts.push(`<image href="${state.logoDataUrl}" x="${lx.toFixed(3)}" y="${ly.toFixed(3)}" width="${logoBox.size.toFixed(3)}" height="${logoBox.size.toFixed(3)}" preserveAspectRatio="xMidYMid slice"/>`);
+        }
+
+        parts.push('</svg>');
+        const svgStr = parts.join('');
+        state.lastSvg = svgStr;
+
+        const stage = el('previewStage');
+        if (state.bgTransparent) {
+          stage.classList.add('checkerboard');
+        } else {
+          stage.classList.remove('checkerboard');
+        }
+
+        el('qrMount').innerHTML = svgStr;
+      }
+
+      function syncControlsFromState() {
+        el('moduleShape').value = state.moduleShape;
+        el('eyeFrameShape').value = state.eyeFrameShape;
+        el('eyeCenterShape').value = state.eyeCenterShape;
+        el('moduleRadius').value = state.moduleRadius;
+        el('moduleRadiusVal').textContent = `${state.moduleRadius}%`;
+        el('moduleGap').value = state.moduleGap;
+        el('moduleGapVal').textContent = `${state.moduleGap}%`;
+        el('fgColor').value = state.fgColor;
+        el('fgHex').value = state.fgColor.toUpperCase();
+        el('fgColor2').value = state.fgColor2;
+        el('fgHex2').value = state.fgColor2.toUpperCase();
+        el('bgColor').value = state.bgColor;
+        el('bgHex').value = state.bgColor.toUpperCase();
+        el('bgTransparent').checked = state.bgTransparent;
+        el('useGradient').checked = state.useGradient;
+        el('gradAngle').value = state.gradAngle;
+        el('gradAngleVal').textContent = `${state.gradAngle}°`;
+        el('ecLevel').value = state.ecLevel;
+        el('quietZone').value = state.quietZone;
+        el('quietZoneVal').textContent = `${state.quietZone} modules`;
+        el('gradientControls').classList.toggle('hidden', !state.useGradient);
+        el('gradientControls').classList.toggle('grid', state.useGradient);
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const active = btn.dataset.preset === state.preset;
+          btn.classList.toggle('border-slate-900', active);
+          btn.classList.toggle('bg-slate-900', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-slate-200', !active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-slate-700', !active);
+        });
+        el('activePresetLabel').textContent = PRESETS[state.preset]?.label || 'Custom';
+      }
+
+      function applyPreset(name) {
+        const p = PRESETS[name];
+        if (!p) return;
+        state.preset = name;
+        Object.assign(state, {
+          moduleShape: p.moduleShape,
+          eyeFrameShape: p.eyeFrameShape,
+          eyeCenterShape: p.eyeCenterShape,
+          moduleRadius: p.moduleRadius,
+          moduleGap: p.moduleGap,
+        });
+        if (p.fgColor) state.fgColor = p.fgColor;
+        if (p.bgColor) state.bgColor = p.bgColor;
+        if (typeof p.bgTransparent === 'boolean') state.bgTransparent = p.bgTransparent;
+        if (typeof p.useGradient === 'boolean') state.useGradient = p.useGradient;
+        if (typeof p.quietZone === 'number') state.quietZone = p.quietZone;
+        syncControlsFromState();
+        renderQR();
+      }
+
+      function svgToPngBlob(svgStr, sizePx, callback) {
+        const img = new Image();
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = sizePx;
+          canvas.height = sizePx;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, sizePx, sizePx);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((pngBlob) => callback(pngBlob), 'image/png');
+        };
+        img.src = url;
+      }
+
+      // Wire mode tabs
+      document.querySelectorAll('.mode-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.mode = tab.dataset.mode;
+          document.querySelectorAll('.mode-tab').forEach((t) => {
+            const active = t.dataset.mode === state.mode;
+            t.classList.toggle('bg-white', active);
+            t.classList.toggle('text-slate-900', active);
+            t.classList.toggle('shadow-sm', active);
+            t.classList.toggle('text-slate-600', !active);
+          });
+          document.querySelectorAll('.mode-panel').forEach((p) => {
+            p.classList.toggle('hidden', p.id !== `panel-${state.mode}`);
+          });
+          renderQR();
+        });
+      });
+
+      // Initialize tab styling
+      document.querySelector('.mode-tab[data-mode="url"]').click();
+
+      // Sample buttons
+      document.querySelectorAll('.sample-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el('inputUrl').value = btn.dataset.sample;
+          renderQR();
+        });
+      });
+
+      // Content inputs
+      ['inputUrl', 'wifiSsid', 'wifiPass', 'wifiEnc', 'wifiHidden', 'vcardName', 'vcardPhone', 'vcardEmail', 'vcardOrg', 'vcardUrl', 'emailTo', 'emailSub', 'emailBody'].forEach((id) => {
+        const node = el(id);
+        node.addEventListener('input', renderQR);
+        node.addEventListener('change', renderQR);
+      });
+
+      // Preset buttons
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      el('btnResetRef').addEventListener('click', () => {
+        applyPreset('reference');
+        showToast('Restored Reference Squircle style');
+      });
+
+      // Geometry controls
+      el('moduleShape').addEventListener('change', (e) => {
+        state.moduleShape = e.target.value;
+        state.preset = 'custom';
+        syncControlsFromState();
+        renderQR();
+      });
+      el('eyeFrameShape').addEventListener('change', (e) => {
+        state.eyeFrameShape = e.target.value;
+        state.preset = 'custom';
+        syncControlsFromState();
+        renderQR();
+      });
+      el('eyeCenterShape').addEventListener('change', (e) => {
+        state.eyeCenterShape = e.target.value;
+        state.preset = 'custom';
+        syncControlsFromState();
+        renderQR();
+      });
+      el('moduleRadius').addEventListener('input', (e) => {
+        state.moduleRadius = Number(e.target.value);
+        el('moduleRadiusVal').textContent = `${state.moduleRadius}%`;
+        renderQR();
+      });
+      el('moduleGap').addEventListener('input', (e) => {
+        state.moduleGap = Number(e.target.value);
+        el('moduleGapVal').textContent = `${state.moduleGap}%`;
+        renderQR();
+      });
+
+      // Color controls
+      function bindColor(pickerId, hexId, key) {
+        el(pickerId).addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          el(hexId).value = e.target.value.toUpperCase();
+          renderQR();
+        });
+        el(hexId).addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            state[key] = val;
+            el(pickerId).value = val;
+            renderQR();
+          }
+        });
+      }
+      bindColor('fgColor', 'fgHex', 'fgColor');
+      bindColor('fgColor2', 'fgHex2', 'fgColor2');
+      bindColor('bgColor', 'bgHex', 'bgColor');
+
+      el('bgTransparent').addEventListener('change', (e) => {
+        state.bgTransparent = e.target.checked;
+        renderQR();
+      });
+      el('useGradient').addEventListener('change', (e) => {
+        state.useGradient = e.target.checked;
+        el('gradientControls').classList.toggle('hidden', !state.useGradient);
+        el('gradientControls').classList.toggle('grid', state.useGradient);
+        renderQR();
+      });
+      el('gradAngle').addEventListener('input', (e) => {
+        state.gradAngle = Number(e.target.value);
+        el('gradAngleVal').textContent = `${state.gradAngle}°`;
+        renderQR();
+      });
+
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fgColor = btn.dataset.fg;
+          state.bgColor = btn.dataset.bg;
+          state.bgTransparent = false;
+          syncControlsFromState();
+          renderQR();
+        });
+      });
+
+      // Technical & Logo
+      el('ecLevel').addEventListener('change', (e) => {
+        state.ecLevel = e.target.value;
+        renderQR();
+      });
+      el('quietZone').addEventListener('input', (e) => {
+        state.quietZone = Number(e.target.value);
+        el('quietZoneVal').textContent = `${state.quietZone} modules`;
+        renderQR();
+      });
+
+      el('logoUpload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.logoDataUrl = reader.result;
+          state.ecLevel = 'H';
+          el('ecLevel').value = 'H';
+          el('logoFileName').textContent = file.name.slice(0, 18);
+          el('btnClearLogo').classList.remove('hidden');
+          el('logoSizeWrap').classList.remove('hidden');
+          renderQR();
+          showToast('Logo added (Error Correction set to High)');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      el('btnClearLogo').addEventListener('click', () => {
+        state.logoDataUrl = null;
+        el('logoUpload').value = '';
+        el('logoFileName').textContent = 'Upload Logo';
+        el('btnClearLogo').classList.add('hidden');
+        el('logoSizeWrap').classList.add('hidden');
+        renderQR();
+      });
+
+      el('logoSize').addEventListener('input', (e) => {
+        state.logoSize = Number(e.target.value);
+        el('logoSizeVal').textContent = `${state.logoSize}%`;
+        renderQR();
+      });
+
+      // Downloads & Copy
+      el('btnDownloadSvg').addEventListener('click', () => {
+        const blob = new Blob([state.lastSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'squircle-qr.svg';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('Downloaded SVG');
+      });
+
+      el('btnDownloadPng').addEventListener('click', () => {
+        const px = Number(el('exportSize').value) || 1024;
+        svgToPngBlob(state.lastSvg, px, (pngBlob) => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(pngBlob);
+          a.download = `squircle-qr-${px}px.png`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          showToast(`Downloaded ${px}px PNG`);
+        });
+      });
+
+      el('btnCopySvg').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(state.lastSvg);
+          showToast('SVG code copied to clipboard');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = state.lastSvg;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('SVG code copied');
+        }
+      });
+
+      el('btnCopyPng').addEventListener('click', () => {
+        const px = Number(el('exportSize').value) || 1024;
+        svgToPngBlob(state.lastSvg, px, async (pngBlob) => {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+            showToast('PNG image copied to clipboard');
+          } catch {
+            showToast('Clipboard image blocked — use Download PNG');
+          }
+        });
+      });
+
+      // Init
+      if (window.lucide) window.lucide.createIcons();
+      syncControlsFromState();
+      renderQR();
+    })();
+  </script>
+</body>
+</html>
